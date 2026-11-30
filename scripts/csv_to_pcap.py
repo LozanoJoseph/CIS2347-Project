@@ -2,6 +2,8 @@ from pathlib import Path
 import csv
 import struct
 
+
+
 #project directories
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -119,10 +121,15 @@ def convert_csv_to_pcap(input_file, output_file):
     print (f"packets written: {packet_count}")
     print(f"Output: {output_file.name}")
 
-for input_file in input_DIR.glob("*csv"):
+def main():
+
+    for input_file in input_DIR.glob("*csv"):
+        
+        output_file = output_DIR / f"{input_file.stem}.pcap"
+        
+        convert_csv_to_pcap(input_file, output_file)
+        
+    print("\n Conversion Complete")
     
-    output_file = output_DIR / f"{input_file.stem}.pcap"
-    
-    convert_csv_to_pcap(input_file, output_file)
-    
-print("\n Conversion Complete")
+if __name__ == "__main__":
+    main()

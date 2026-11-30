@@ -1,4 +1,3 @@
-
 from pathlib import Path
 import random
 import pandas as pd
@@ -324,51 +323,55 @@ def save_attack_samples(samples, dataset_name):
 
 # Main execution
 
-try:
+def main():
+    try:
 
-    # Validate sampling settings
-    if sample_duration <= 0:
-        raise ValueError(
-            "Sample duration must be greater than zero."
+        # Validate sampling settings
+        if sample_duration <= 0:
+            raise ValueError(
+                "Sample duration must be greater than zero."
+            )
+
+        if sample_amount < 1:
+            raise ValueError(
+                "Sample amount must be at least 1."
+            )
+
+        # Load datasets
+        attack_df = load_dataset(
+            attack_file,
+            is_attack=True
         )
 
-    if sample_amount < 1:
-        raise ValueError(
-            "Sample amount must be at least 1."
+        normal_df = load_dataset(
+            normal_file
         )
 
-    # Load datasets
-    attack_df = load_dataset(
-        attack_file,
-        is_attack=True
-    )
+        # Generate or reuse normal reference
+        generate_normal_reference(normal_df)
 
-    normal_df = load_dataset(
-        normal_file
-    )
+        # Generate random attack samples
+        attack_samples = generate_samples(
+            attack_df,
+            name
+        )
 
-    # Generate or reuse normal reference
-    generate_normal_reference(normal_df)
+        # Clear old samples and save new ones
+        save_attack_samples(
+            attack_samples,
+            name
+        )
 
-    # Generate random attack samples
-    attack_samples = generate_samples(
-        attack_df,
-        name
-    )
+        print("\nSampling completed.")
+        print(f"Attack dataset: {name}")
+        print(f"Attack samples generated: {len(attack_samples)}")
+        print(f"Normal reference duration: {sample_duration} seconds")
+        print(f"Attack sample duration: {sample_duration} seconds")
+        print(f"Random seed: {random_seed}")
 
-    # Clear old samples and save new ones
-    save_attack_samples(
-        attack_samples,
-        name
-    )
+    except Exception as error:
 
-    print("\nSampling completed.")
-    print(f"Attack dataset: {name}")
-    print(f"Attack samples generated: {len(attack_samples)}")
-    print(f"Normal reference duration: {sample_duration} seconds")
-    print(f"Attack sample duration: {sample_duration} seconds")
-    print(f"Random seed: {random_seed}")
+        print(f"\nSampling error: {error}")
 
-except Exception as error:
-
-    print(f"\nSampling error: {error}")
+if __name__ == "__main__":
+    main()

@@ -9,3 +9,5 @@ analysis/
 *.pcap
 *.txt
 statistics.json
+__pycache__/
+*.pyc
