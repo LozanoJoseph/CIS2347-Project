@@ -414,90 +414,93 @@ def save_analysis_results(results, output_dir):
     )
 
 # Main execution
+def main():
+    try:
 
-try:
+        # Locate normal reference
+        normal_file = SAMPLE_DIR / "normal_sample.csv"
 
-    # Locate normal reference
-    normal_file = SAMPLE_DIR / "normal_sample.csv"
+        if not normal_file.exists():
 
-    if not normal_file.exists():
+            raise FileNotFoundError(
+                "normal_sample.csv was not found. "
+                "Run random_sampler.py first."
+            )
 
-        raise FileNotFoundError(
-            "normal_sample.csv was not found. "
-            "Run random_sampler.py first."
+        # Locate attack samples
+        attack_files = sorted(
+            SAMPLE_DIR.glob("sample_*.csv")
         )
 
-    # Locate attack samples
-    attack_files = sorted(
-        SAMPLE_DIR.glob("sample_*.csv")
-    )
+        if not attack_files:
 
-    if not attack_files:
+            raise FileNotFoundError(
+                "No attack samples were found. "
+                "Run random_sampler.py first."
+            )
 
-        raise FileNotFoundError(
-            "No attack samples were found. "
-            "Run random_sampler.py first."
-        )
+        # Clear previous analysis results
+        for folder in ANALYSIS_DIR.iterdir():
 
-    # Clear previous analysis results
-    for folder in ANALYSIS_DIR.iterdir():
+            if folder.is_dir() and (
+                folder.name == "normal_sample"
+                or folder.name.startswith("sample_")
+            ):
 
-        if folder.is_dir() and (
-            folder.name == "normal_sample"
-            or folder.name.startswith("sample_")
-        ):
+                shutil.rmtree(folder)
 
-            shutil.rmtree(folder)
+        # Analyze normal reference
 
-    # Analyze normal reference
+        print("\n========== NORMAL REFERENCE ==========")
 
-    print("\n========== NORMAL REFERENCE ==========")
-
-    normal_results = analyze_dataset(
-        normal_file
-    )
-
-    save_analysis_results(
-        normal_results,
-        ANALYSIS_DIR / "normal_sample"
-    )
-
-    print("Normal reference analysis completed.")
-
-    # Analyze attack samples
-
-    for attack_file in attack_files:
-
-        print(
-            f"\n========== {attack_file.name} =========="
-        )
-
-        attack_results = analyze_dataset(
-            attack_file
-        )
-
-        output_DIR = (
-            ANALYSIS_DIR / attack_file.stem
+        normal_results = analyze_dataset(
+            normal_file
         )
 
         save_analysis_results(
-            attack_results,
-            output_DIR
+            normal_results,
+            ANALYSIS_DIR / "normal_sample"
         )
 
-        print(
-            f"Analysis completed for {attack_file.name}."
-        )
+        print("Normal reference analysis completed.")
 
-    # Completion
+        # Analyze attack samples
 
-    print("\n======================================")
-    print("CAN traffic analysis completed.")
-    print("Normal reference: analyzed")
-    print(f"Attack samples analyzed: {len(attack_files)}")
-    print(f"Results saved to: {ANALYSIS_DIR}")
-    print("======================================")
+        for attack_file in attack_files:
 
-except Exception as error:
+            print(
+                f"\n========== {attack_file.name} =========="
+            )
 
-    print(f"\nAnalysis error: {error}")
+            attack_results = analyze_dataset(
+                attack_file
+            )
+
+            output_DIR = (
+                ANALYSIS_DIR / attack_file.stem
+            )
+
+            save_analysis_results(
+                attack_results,
+                output_DIR
+            )
+
+            print(
+                f"Analysis completed for {attack_file.name}."
+            )
+
+        # Completion
+
+        print("\n======================================")
+        print("CAN traffic analysis completed.")
+        print("Normal reference: analyzed")
+        print(f"Attack samples analyzed: {len(attack_files)}")
+        print(f"Results saved to: {ANALYSIS_DIR}")
+        print("======================================")
+
+    except Exception as error:
+
+        print(f"\nAnalysis error: {error}")
+
+if __name__ == "__main__":
+    main()
