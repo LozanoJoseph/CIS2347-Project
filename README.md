@@ -117,30 +117,21 @@ project/
 
 ### 1. Prepare Traffic Samples
 
-Run the random sampler:
+Using HCRL dataset download the data and extract it into data/original/
 
-```bash
-python scripts/random_sampler.py
-```
-
-Select the attack dataset to sample:
-
-- `dos`
-- `fuzzy`
-- `rpm`
-- `gear`
-
-The script generates a fixed normal reference sample and randomly selected attack samples using the configured sampling duration.
 
 ### 2. Convert Samples to PCAP
 
-Run the CSV-to-PCAP conversion script:
+Run the main program:
 
 ```bash
-python scripts/csv_to_pcap.py
+python main.py
 ```
+This will first change the normal data from a .txt into a csv
+Next it will change the attacks into a standard format
+Then it will generate the random samples based on given choices (dos,fuzzy,rpm,gear)
+Finally it will change the given samples into pcap to be inspected with wireshark/TShark
 
-The generated PCAP files can be inspected using Wireshark or TShark.
 
 ### 3. AI Agent Investigation
 

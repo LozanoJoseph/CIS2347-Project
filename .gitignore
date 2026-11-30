@@ -11,3 +11,4 @@ analysis/
 statistics.json
 __pycache__/
 *.pyc
+normal_run_data.7z
