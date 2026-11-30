@@ -3,7 +3,7 @@ import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-INPUT_DIR = BASE_DIR / "data" / "original" / "attacks"
+INPUT_DIR = BASE_DIR / "data" / "original"
 OUTPUT_DIR = BASE_DIR / "data" / "standardized"
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)

@@ -1,7 +1,10 @@
-data/original/
 data/standardized/
 data/samples/
 captures/
 Milestone1/
 Milestone2/
 analysis/
+*.csv
+*.pcap
+*.txt
+statistics.json
