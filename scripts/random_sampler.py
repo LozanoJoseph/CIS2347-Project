@@ -1,6 +1,9 @@
+
 from pathlib import Path
 import random
 import pandas as pd
+import shutil
+
 
 # Project directories
 
@@ -12,8 +15,8 @@ name_path = {
     "fuzzy": "Fuzzy_dataset.csv",
     "rpm": "RPM_dataset.csv",
     "gear": "gear_dataset.csv"
-    
 }
+
 
 # Select attack dataset
 
@@ -42,7 +45,6 @@ normal_file = (
 
 # Output directories
 
-
 agent_DIR = (
     BASE_DIR / "data" / "samples" / "random_sample"
 )
@@ -53,20 +55,34 @@ evaluation_DIR = (
 
 evaluation_attack_DIR = evaluation_DIR / name
 
-agent_DIR.mkdir(parents=True, exist_ok=True)
-evaluation_DIR.mkdir(parents=True, exist_ok=True)
-evaluation_attack_DIR.mkdir(parents=True, exist_ok=True)
-
 
 # Sampling settings
 
 sample_duration = 5
 sample_amount = 1
-random_seed = 42
+random_seed = None
 max_attempt = 5000
 
-
 rng = random.Random(random_seed)
+
+
+# Clear previous samples and evaluations
+
+def clear_previous_samples():
+
+    # Delete previous AI samples
+    if agent_DIR.exists():
+        shutil.rmtree(agent_DIR)
+
+    # Delete previous evaluation samples
+    if evaluation_DIR.exists():
+        shutil.rmtree(evaluation_DIR)
+
+    # Recreate empty directories
+    agent_DIR.mkdir(parents=True, exist_ok=True)
+    evaluation_DIR.mkdir(parents=True, exist_ok=True)
+
+    print("\nPrevious samples and evaluations cleared.")
 
 
 # Load and prepare datasets
@@ -125,22 +141,6 @@ def load_dataset(input_file, is_attack=False):
 
     return df
 
-# Clear previous attack samples
-
-def clear_old_samples(folder):
-
-    removed = 0
-
-    for file in folder.glob("sample_*.csv"):
-
-        if file.is_file():
-            file.unlink()
-            removed += 1
-
-    print(
-        f"Cleared {removed} previous sample file(s) "
-        f"from {folder.name}."
-    )
 
 # Generate random attack samples
 
@@ -211,42 +211,33 @@ def generate_samples(df, dataset_name):
 
     return samples
 
-# Generate fixed normal reference
+
+# Generate random normal reference
 
 def generate_normal_reference(df):
-
-    normal_agent_file = (
-        agent_DIR / "normal_sample.csv"
-    )
-
-    normal_evaluation_file = (
-        evaluation_DIR / "normal_sample.csv"
-    )
-
-    # Reuse existing reference if both copies exist
-    if (
-        normal_agent_file.exists()
-        and normal_evaluation_file.exists()
-    ):
-
-        print("\nUsing existing normal reference sample.")
-        return
 
     first_timestamp = df["Timestamp"].min()
     last_timestamp = df["Timestamp"].max()
 
-    end_timestamp = first_timestamp + sample_duration
+    latest_start = last_timestamp - sample_duration
 
-    if end_timestamp > last_timestamp:
+    if latest_start < first_timestamp:
         raise ValueError(
             f"Normal dataset is too short for a "
             f"{sample_duration}-second sample."
         )
 
-    # Select the first time window
+    # Randomly select a normal time window
+    start = rng.uniform(
+        first_timestamp,
+        latest_start
+    )
+
+    end = start + sample_duration
+
     normal_sample = df[
-        (df["Timestamp"] >= first_timestamp)
-        & (df["Timestamp"] < end_timestamp)
+        (df["Timestamp"] >= start)
+        & (df["Timestamp"] < end)
     ].copy()
 
     if normal_sample.empty:
@@ -255,6 +246,10 @@ def generate_normal_reference(df):
         )
 
     # Save evaluation copy with labels
+    normal_evaluation_file = (
+        evaluation_DIR / "normal_sample.csv"
+    )
+
     normal_sample.to_csv(
         normal_evaluation_file,
         index=False,
@@ -262,6 +257,10 @@ def generate_normal_reference(df):
     )
 
     # Save agent copy without labels
+    normal_agent_file = (
+        agent_DIR / "normal_sample.csv"
+    )
+
     normal_sample.drop(
         columns=["Label"]
     ).to_csv(
@@ -276,13 +275,21 @@ def generate_normal_reference(df):
         f"{sample_duration} seconds."
     )
 
+    print(
+        f"Normal sample time window: "
+        f"{start:.6f} to {end:.6f}"
+    )
+
+
 # Save attack samples
 
 def save_attack_samples(samples, dataset_name):
 
-    # Clear previous attack samples before saving new ones
-    clear_old_samples(agent_DIR)
-    clear_old_samples(evaluation_attack_DIR)
+    # Create attack evaluation directory
+    evaluation_attack_DIR.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
     for i, sample_info in enumerate(samples):
 
@@ -321,9 +328,11 @@ def save_attack_samples(samples, dataset_name):
             f"{sample_info['end']:.6f}"
         )
 
+
 # Main execution
 
 def main():
+
     try:
 
         # Validate sampling settings
@@ -347,7 +356,10 @@ def main():
             normal_file
         )
 
-        # Generate or reuse normal reference
+        # Clear all previous samples and evaluations
+        clear_previous_samples()
+
+        # Generate new normal reference
         generate_normal_reference(normal_df)
 
         # Generate random attack samples
@@ -356,22 +368,26 @@ def main():
             name
         )
 
-        # Clear old samples and save new ones
+        # Save new attack samples
         save_attack_samples(
             attack_samples,
             name
         )
 
-        print("\nSampling completed.")
+        # Completion
+        print("\n======================================")
+        print("Sampling completed.")
         print(f"Attack dataset: {name}")
         print(f"Attack samples generated: {len(attack_samples)}")
         print(f"Normal reference duration: {sample_duration} seconds")
         print(f"Attack sample duration: {sample_duration} seconds")
         print(f"Random seed: {random_seed}")
+        print("======================================")
 
     except Exception as error:
 
         print(f"\nSampling error: {error}")
+
 
 if __name__ == "__main__":
     main()

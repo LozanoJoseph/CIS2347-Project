@@ -159,3 +159,4 @@ Summerize:
 10. Clearly distinguish observed evidence from assumptions.
 11. Do not force an attack classification when the evidence is insufficient.
 12. Include the commands used during the investigation so the analysis can be reproduced.
+13. Do not access any documented files
